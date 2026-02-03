@@ -1,0 +1,3 @@
+[submodule "js-vsys"]
+	path = js-vsys
+	url = https://github.com/virtualeconomy/js-vsys.git
