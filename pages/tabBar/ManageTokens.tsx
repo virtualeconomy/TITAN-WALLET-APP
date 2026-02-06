@@ -1,6 +1,5 @@
 import {
   FlatList,
-  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -11,6 +10,7 @@ import { StackScreenProps } from '@react-navigation/stack';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { NodeAPI } from '../../js-vsys/src/api';
+import FallbackImage from '@components/FallbackImage';
 
 import {
   fontScale,
@@ -71,7 +71,7 @@ const ManageTokens = (
               tokenData: verifiedTokens[index],
             });
         }}>
-        <Image
+        <FallbackImage
           source={{ uri: item.logo }}
           style={{
             width: '10%',

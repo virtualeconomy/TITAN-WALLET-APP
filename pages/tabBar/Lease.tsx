@@ -86,14 +86,18 @@ const LeaseScreen = (props: BottomTabScreenProps<TabBarParamList, 'Lease'>) => {
       chainType === 'M'
         ? 'https://vsysrate.com/api/superNodesDetail'
         : 'https://test.vsysrate.com/api/superNodesDetail';
-    const response = await fetch(url);
-    return await response.json();
+    try {
+      const response = await fetch(url);
+      return await response.json();
+    } catch (e) {
+      console.log('fetch node list failed', e);
+    }
   };
 
   useEffect(() => {
     getNodeAddresses().then((res) => {
       const nodes: NodeData[] = [];
-      res.data.forEach((nodeInfo: { name: string; Address: string, capacity:any, LeaseInBalance: any }) => {
+      res.data.forEach((nodeInfo: { name: string; Address: string, capacity: any, LeaseInBalance: any }) => {
         try {
           const addr = new Addr(nodeInfo.Address);
           const chainID =
@@ -106,10 +110,10 @@ const LeaseScreen = (props: BottomTabScreenProps<TabBarParamList, 'Lease'>) => {
               nodeAddress: nodeInfo.Address,
               isFull: nodeInfo.capacity - nodeInfo.LeaseInBalance <= 0
             });
-        } catch {}
+        } catch { }
       });
       setNodeList(nodes);
-      setSelectedNode(nodes.find((item)=> !item.isFull) || nodes[0] || {
+      setSelectedNode(nodes.find((item) => !item.isFull) || nodes[0] || {
         nodeAddress: '',
         nodeName: '',
         isFull: false
@@ -211,7 +215,7 @@ const LeaseScreen = (props: BottomTabScreenProps<TabBarParamList, 'Lease'>) => {
         <Button
           style={styles.button}
           onPress={() => {
-            if (+amount.value === 0){
+            if (+amount.value === 0) {
               amountDispatch({
                 type: InputActions.SET_ERROR,
                 payload: 'Please, enter the amount.',
@@ -238,9 +242,12 @@ const LeaseScreen = (props: BottomTabScreenProps<TabBarParamList, 'Lease'>) => {
 
 const Lease = (props: BottomTabScreenProps<TabBarParamList, 'Lease'>) => {
   const netInfo = useNetInfo();
+  
+ if (netInfo.isConnected === false) {
+    return <NoConnection />;
+  }
 
-  if (netInfo.isConnected || !netInfo) return <LeaseScreen {...props} />;
-  else return <NoConnection />;
+  return <LeaseScreen {...props} />;
 };
 
 export default Lease;

@@ -1,11 +1,5 @@
-import {
-  AppState,
-  Image,
-  InteractionManager,
-  StyleSheet,
-  View,
-} from 'react-native';
-import React, { useEffect } from 'react';
+import { AppState, Image, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
 import { StackScreenProps } from '@react-navigation/stack';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -13,11 +7,6 @@ import { Wallet } from '../../js-vsys/src/account';
 import { Seed, TokenID } from '../../js-vsys/src/model';
 import { Chain, ChainID } from '../../js-vsys/src/chain';
 import { NodeAPI } from '../../js-vsys/src/api';
-import {
-  CollectionData,
-  setVerifiedCollectionsMain,
-  setVerifiedCollectionsTest,
-} from 'redux/slices/collectionSlice';
 import { RootStackParamList } from '../../App';
 import { screenWidth } from '@assets/utils';
 import store, { RootState } from '../../redux/store';
@@ -31,148 +20,145 @@ import {
   setVerifiedTokensTest,
   TokenData,
 } from '../../redux/slices/tokenSlice';
+import {
+  setVerifiedCollectionsMain,
+  setVerifiedCollectionsTest,
+} from 'redux/slices/collectionSlice';
 
 const Splash = (props: StackScreenProps<RootStackParamList, 'Splash'>) => {
   const dispatch = useDispatch();
   const seed = useSelector((state: RootState) => state.wallet.seed);
 
-  useEffect(() => {
-    InteractionManager.runAfterInteractions(() => {
-      const fetchVerifiedTokens = async () => {
-        const urlTokenlist =
-          'https://raw.githubusercontent.com/virtualeconomy/tokenlist/main';
-        const urlMainTokens = urlTokenlist + '/tokenlist.json';
-        const urlTestTokens = urlTokenlist + '/testnet_tokenlist.json';
-        let response = await fetch(urlMainTokens);
-        let verifiedTokens = (await response.json()).tokens.map(
-          (token: TokenData) => {
-            const contract_id = new TokenID(token.token_id).getCtrtId().data;
-            return { ...token, contract_id };
-          }
-        );
+  const [ready, setReady] = useState(false);
+  const hasNavRef = useRef(false);
 
-        dispatch(setVerifiedTokensMain(verifiedTokens));
-        response = await fetch(urlTestTokens);
-        verifiedTokens = (await response.json()).tokens.map(
-          (token: TokenData) => {
-            const contract_id = new TokenID(token.token_id).getCtrtId().data;
-            return { ...token, contract_id };
-          }
-        );
-        dispatch(setVerifiedTokensTest(verifiedTokens));
-      };
-      fetchVerifiedTokens();
+  const initFirstAccount = (wallet: Wallet) => {
+    return new Promise<void>((resolve) => {
+      const chainMainnet = new Chain(
+        NodeAPI.new(store.getState().chain.urlMainnet),
+        new ChainID('MAIN_NET', ChainID.elems.MAIN_NET)
+      );
+      const chainTestnet = new Chain(
+        NodeAPI.new(store.getState().chain.urlTestnet),
+        new ChainID('TEST_NET', ChainID.elems.TEST_NET)
+      );
+
+      const am = wallet.getAcnt(chainMainnet, 0);
+      const at = wallet.getAcnt(chainTestnet, 0);
+
+      dispatch(
+        setAccountsMainnet([
+          { pri: am.keyPair.pri.data, pub: am.keyPair.pub.data, addr: am.addr.data },
+        ])
+      );
+      dispatch(
+        setAccountsTestnet([
+          { pri: at.keyPair.pri.data, pub: at.keyPair.pub.data, addr: at.addr.data },
+        ])
+      );
+
+      resolve();
     });
-  }, []);
+  };
+
+  const fetchTokensAndCollections = async () => {
+    try {
+      const urlTokenBase =
+        'https://raw.githubusercontent.com/virtualeconomy/tokenlist/main';
+      const urlCollBase =
+        'https://raw.githubusercontent.com/virtualeconomy/collection-list/main';
+
+      const [
+        mainTokensResp,
+        testTokensResp,
+        mainCollResp,
+        testCollResp,
+      ] = await Promise.all([
+        fetch(urlTokenBase + '/tokenlist.json'),
+        fetch(urlTokenBase + '/testnet_tokenlist.json'),
+        fetch(urlCollBase + '/mainnet_collection_list.json'),
+        fetch(urlCollBase + '/testnet_collection_list.json'),
+      ]);
+
+      const mainTokens = (await mainTokensResp.json()).tokens.map(
+        (token: TokenData) => ({
+          ...token,
+          contract_id: new TokenID(token.token_id).getCtrtId().data,
+        })
+      );
+
+      const testTokens = (await testTokensResp.json()).tokens.map(
+        (token: TokenData) => ({
+          ...token,
+          contract_id: new TokenID(token.token_id).getCtrtId().data,
+        })
+      );
+
+      dispatch(setVerifiedTokensMain(mainTokens));
+      dispatch(setVerifiedTokensTest(testTokens));
+
+      dispatch(
+        setVerifiedCollectionsMain((await mainCollResp.json()).collections)
+      );
+      dispatch(
+        setVerifiedCollectionsTest((await testCollResp.json()).collections)
+      );
+    } catch (e) {
+      console.warn('fetch token fail', e);
+    }
+  };
 
   useEffect(() => {
-    InteractionManager.runAfterInteractions(() => {
-      const fetchVerifiedCollections = async () => {
-        const urlTokenlist =
-          'https://raw.githubusercontent.com/virtualeconomy/collection-list/main';
-        const urlMainTokens = urlTokenlist + '/mainnet_collection_list.json';
-        const urlTestTokens = urlTokenlist + '/testnet_collection_list.json';
-        let response = await fetch(urlMainTokens);
-        let fetchVerifiedCollections = await response.json();
-        dispatch(
-          setVerifiedCollectionsMain(fetchVerifiedCollections.collections)
-        );
-        response = await fetch(urlTestTokens);
-        fetchVerifiedCollections = await response.json();
-        dispatch(
-          setVerifiedCollectionsTest(fetchVerifiedCollections.collections)
-        );
-      };
-      fetchVerifiedCollections();
-    });
-  }, []);
+    let cancel = false;
 
-  useEffect(() => {
-    InteractionManager.runAfterInteractions(() => {
-      const isOnUnlockScreen =
-        props.navigation.getState().routes[
-          props.navigation.getState().routes.length - 1
-        ].name === 'Unlock';
-      if (seed) {
-        if (
-          store.getState().onload.accountsMainnet.length === 0 ||
-          store.getState().onload.accountsTestnet.length === 0
-        ) {
-          const wallet = new Wallet(new Seed(store.getState().wallet.seed!));
-          type AccountData = {
-            pri: string;
-            pub: string;
-            addr: string;
-          };
-          const accountsMainnet: AccountData[] = [];
-          const accountsTestnet: AccountData[] = [];
-          const chainMainnet = new Chain(
-            NodeAPI.new(store.getState().chain.urlMainnet),
-            new ChainID('MAIN_NET', ChainID.elems.MAIN_NET)
-          );
-          const chainTestnet = new Chain(
-            NodeAPI.new(store.getState().chain.urlTestnet),
-            new ChainID('TEST_NET', ChainID.elems.TEST_NET)
-          );
-          for (let i = 0; i < 10; i++) {
-            const accountMainnet = wallet.getAcnt(chainMainnet, i);
-            accountsMainnet.push({
-              pri: accountMainnet.keyPair.pri.data,
-              pub: accountMainnet.keyPair.pub.data,
-              addr: accountMainnet.addr.data,
-            });
-
-            const accountTestnet = wallet.getAcnt(chainTestnet, i);
-            accountsTestnet.push({
-              pri: accountTestnet.keyPair.pri.data,
-              pub: accountTestnet.keyPair.pub.data,
-              addr: accountTestnet.addr.data,
-            });
-          }
-
-          dispatch(setAccountsMainnet(accountsMainnet));
-          dispatch(setAccountsTestnet(accountsTestnet));
-        }
-        if (!isOnUnlockScreen)
-          props.navigation.navigate('Main', { screen: 'TabBar' });
-      } else if (store.getState().onload.firstLoad)
-        props.navigation.navigate('Onboarding');
-      else {
-        dispatch(setTimeLoggedOut(Date.now()));
-        props.navigation.navigate('Register');
+    const run = async () => {
+      if (!seed) {
+        setReady(true);
+        return;
       }
-    });
+
+      const wallet = new Wallet(new Seed(seed));
+
+      fetchTokensAndCollections(); 
+
+      const hasAccounts =
+        store.getState().onload.accountsMainnet.length > 0;
+
+      if (!hasAccounts) {
+        await initFirstAccount(wallet);
+      }
+
+      if (!cancel) setReady(true);
+    };
+
+    run();
+    return () => {
+      cancel = true;
+    };
   }, [seed]);
 
   useEffect(() => {
-    const subscribe = AppState.addEventListener('change', (state) => {
-      const isOnUnlockScreen =
-        props.navigation.getState().routes[
-          props.navigation.getState().routes.length - 1
-        ].name === 'Unlock';
-      if ((state === 'inactive' || state === 'background') && !isOnUnlockScreen)
-        dispatch(setTimeLoggedOut(Date.now()));
-      if (
-        state === 'active' &&
-        store.getState().security.timeLoggedOut +
-          store.getState().security.sessionTimeout * 60 * 1e3 <
-          Date.now() &&
-        seed
-      )
-        props.navigation.navigate('Unlock');
-    });
-    return () => subscribe.remove();
-  }, []);
+    if (!ready || hasNavRef.current) return;
+    hasNavRef.current = true;
 
-  useEffect(() => {
-    if (
-      store.getState().security.timeLoggedOut +
-        store.getState().security.sessionTimeout * 60 * 1e3 <
-        Date.now() &&
-      seed
-    )
-      props.navigation.navigate('Unlock');
-  }, []);
+    if (seed) {
+      props.navigation.reset({
+        index: 0,
+        routes: [{ name: 'Main', params: { screen: 'TabBar' } }],
+      });
+    } else if (store.getState().onload.firstLoad) {
+      props.navigation.reset({
+        index: 0,
+        routes: [{ name: 'Onboarding' }],
+      });
+    } else {
+      dispatch(setTimeLoggedOut(Date.now()));
+      props.navigation.reset({
+        index: 0,
+        routes: [{ name: 'Register' }],
+      });
+    }
+  }, [ready]);
 
   return (
     <View style={styles.containerMain}>

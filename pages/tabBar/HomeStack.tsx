@@ -62,7 +62,7 @@ const Stack = createStackNavigator<HomeStackParamList>();
 const HomeStack = (props: BottomTabScreenProps<TabBarParamList, 'Home'>) => {
   const netInfo = useNetInfo();
 
-  if (netInfo.isConnected || !netInfo)
+  if (netInfo.isConnected  !== false)
     return (
       <Stack.Navigator
         screenOptions={{

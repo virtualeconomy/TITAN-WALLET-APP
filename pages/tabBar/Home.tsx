@@ -4,7 +4,6 @@ import {
   Text,
   View,
   TouchableOpacity,
-  Image,
 } from 'react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StackScreenProps } from '@react-navigation/stack';
@@ -28,6 +27,7 @@ import VSYSToken from '@assets/tokens/VSYS.svg';
 import OtherToken from '@assets/tokens/other.svg';
 import { TokenData } from '../../redux/slices/tokenSlice';
 import { getAccount, shouldKeepPreviousValue } from '../../utils/getters';
+import FallbackImage from '@components/FallbackImage';
 
 let VSYSRateBridge: number;
 const VSYSRateTimer = (props: {
@@ -161,7 +161,7 @@ const Home = (props: StackScreenProps<HomeStackParamList, 'HomeScreen'>) => {
           height={screenHeight * 0.04}
         />
       ) : (
-        <Image
+        <FallbackImage
           source={{ uri: tokenList[index].logo }}
           style={styles.tokenLogo}
         />
@@ -198,7 +198,7 @@ const Home = (props: StackScreenProps<HomeStackParamList, 'HomeScreen'>) => {
             height={screenHeight * 0.08}
           />
         ) : (
-          <Image
+          <FallbackImage
             source={{ uri: tokenList[selected].logo }}
             style={styles.tokenLogoBig}
           />

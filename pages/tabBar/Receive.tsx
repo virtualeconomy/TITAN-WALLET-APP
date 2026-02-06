@@ -1,4 +1,4 @@
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import React from 'react';
 import QRCode from 'react-native-qrcode-svg';
 import { StackScreenProps } from '@react-navigation/stack';
@@ -12,6 +12,7 @@ import InfoBox from '@components/InfoBox';
 import BackButtonLabel from '@components/BackButtonLabel';
 import { HomeStackParamList } from './HomeStack';
 import { getAccount, shouldKeepPreviousValue } from '../../utils/getters';
+import FallbackImage from '@components/FallbackImage';
 
 const Receive = (props: StackScreenProps<HomeStackParamList, 'Receive'>) => {
   const { tokenData } = props.route.params;
@@ -36,7 +37,10 @@ const Receive = (props: StackScreenProps<HomeStackParamList, 'Receive'>) => {
             height={screenHeight * 0.05}
           />
         ) : (
-          <Image source={{ uri: tokenData.logo }} style={styles.tokenLogoBig} />
+          <FallbackImage
+            source={{ uri: tokenData.logo }}
+            style={styles.tokenLogoDef}
+          />
         )}
         <Text style={styles.headText}>Receive {tokenData.ticker}</Text>
       </View>
@@ -82,6 +86,13 @@ const styles = StyleSheet.create({
   tokenLogoBig: {
     width: screenHeight * 0.08,
     height: screenHeight * 0.08,
+    resizeMode: 'contain',
+    borderRadius: 8,
+    marginBottom: '3%',
+  },
+  tokenLogoDef: {
+    width: screenHeight * 0.07,
+    height: screenHeight * 0.1,
     resizeMode: 'contain',
     borderRadius: 8,
     marginBottom: '3%',

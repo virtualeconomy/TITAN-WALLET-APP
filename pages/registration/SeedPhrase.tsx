@@ -102,17 +102,19 @@ const SeedPhrase = (props: StackScreenProps<RootStackParamList, 'Seed'>) => {
             type="outline"
             style={{ width: '40%' }}
             onPress={() => {
-              dispatch(setSeed(seed));
-              dispatch(
-                addAccount({
-                  name:
-                    props.route.params.accountName.trim() !== ''
-                      ? props.route.params.accountName
-                      : 'Account 1',
-                  nonce: 0,
-                })
-              );
-              setTimeout(() => props.navigation.navigate('AccCreated'));
+              props.navigation.navigate('AccCreated');
+              setTimeout(() => {
+                dispatch(setSeed(seed));
+                dispatch(
+                  addAccount({
+                    name:
+                      props.route.params.accountName.trim() !== ''
+                        ? props.route.params.accountName
+                        : 'Account 1',
+                    nonce: 0,
+                  })
+                );
+              }, 0);
             }}>
             Remind me later
           </Button>

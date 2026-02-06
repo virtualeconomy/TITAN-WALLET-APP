@@ -36,6 +36,7 @@ import {
   showPopup,
 } from '../../redux/slices/popupSlice';
 import BigNumber from 'bignumber.js';
+import FallbackImage from '@components/FallbackImage';
 
 const Send = (props: StackScreenProps<HomeStackParamList, 'Send'>) => {
   const { tokenData, balance, VSYSBalance, VSYSRate } = props.route.params;
@@ -117,9 +118,9 @@ const Send = (props: StackScreenProps<HomeStackParamList, 'Send'>) => {
                 height={screenHeight * 0.05}
               />
             ) : (
-              <Image
+              <FallbackImage
                 source={{ uri: tokenData.logo }}
-                style={styles.tokenLogoBig}
+                style={styles.tokenLogoDef}
               />
             )}
             <Text style={styles.headText}>Send {tokenData.ticker}</Text>
@@ -141,7 +142,7 @@ const Send = (props: StackScreenProps<HomeStackParamList, 'Send'>) => {
                   height={screenHeight * 0.04}
                 />
               ) : (
-                <Image
+                <FallbackImage
                   source={{ uri: tokenData.logo }}
                   style={styles.tokenLogo}
                 />
@@ -317,6 +318,13 @@ const styles = StyleSheet.create({
   tokenLogoBig: {
     width: screenHeight * 0.08,
     height: screenHeight * 0.08,
+    resizeMode: 'contain',
+    borderRadius: 8,
+    marginBottom: '3%',
+  },
+  tokenLogoDef: {
+    width: screenHeight * 0.07,
+    height: screenHeight * 0.09,
     resizeMode: 'contain',
     borderRadius: 8,
     marginBottom: '3%',

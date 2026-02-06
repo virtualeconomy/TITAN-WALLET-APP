@@ -307,8 +307,11 @@ const HistoryScreen = (
 const History = (props: BottomTabScreenProps<TabBarParamList, 'History'>) => {
   const netInfo = useNetInfo();
 
-  if (netInfo.isConnected || !netInfo) return <HistoryScreen {...props} />;
-  else return <NoConnection />;
+  if (netInfo.isConnected === false) {
+    return <NoConnection />;
+  }
+
+  return <HistoryScreen {...props} />;
 };
 
 export default History;

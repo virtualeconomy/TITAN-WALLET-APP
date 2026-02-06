@@ -130,7 +130,7 @@ const BrowserTab = (
         onEnter={() => props.navigation.setParams({ url: searchText.trim() })}
         navigation={props.navigation}
       />
-      {networkInfo.isConnected ? (
+      {networkInfo.isConnected !== false ? (
         <>
           <View
             style={{

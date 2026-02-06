@@ -1,11 +1,12 @@
-import { Platform } from 'react-native';
-import React from 'react';
+import { Platform, InteractionManager } from 'react-native';
+import React, { useEffect } from 'react';
 import {
   CardStyleInterpolators,
   createStackNavigator,
   StackNavigationOptions,
   StackScreenProps,
 } from '@react-navigation/stack';
+import { useDispatch, useSelector } from 'react-redux';
 
 import TabBar from '../tabBar/TabBar';
 import BrowserTab from '../tabBar/BrowserTab';
@@ -20,6 +21,16 @@ import SiteList from '../settings/SiteList';
 import FilterTransactions, {
   filterOptions,
 } from '../tabBar/FilterTransactions';
+
+import { Wallet } from '../../js-vsys/src/account';
+import { Seed } from '../../js-vsys/src/model';
+import { Chain, ChainID } from '../../js-vsys/src/chain';
+import { NodeAPI } from '../../js-vsys/src/api';
+import store, { RootState } from '../../redux/store';
+import {
+  setAccountsMainnet,
+  setAccountsTestnet,
+} from '../../redux/slices/onLoadSlice';
 
 export type MainStackParamList = {
   TabBar: undefined;
@@ -38,6 +49,55 @@ export type MainStackParamList = {
 const Stack = createStackNavigator<MainStackParamList>();
 
 const Main = (props: StackScreenProps<RootStackParamList, 'Main'>) => {
+  const dispatch = useDispatch();
+  const seed = useSelector((state: RootState) => state.wallet.seed);
+  const accountsMainnet = useSelector(
+    (state: RootState) => state.onload.accountsMainnet
+  );
+
+  useEffect(() => {
+    if (!seed) return;
+    if (accountsMainnet.length >= 10) return;
+
+    const wallet = new Wallet(new Seed(seed));
+
+    InteractionManager.runAfterInteractions(async () => {
+      const chainMainnet = new Chain(
+        NodeAPI.new(store.getState().chain.urlMainnet),
+        new ChainID('MAIN_NET', ChainID.elems.MAIN_NET)
+      );
+      const chainTestnet = new Chain(
+        NodeAPI.new(store.getState().chain.urlTestnet),
+        new ChainID('TEST_NET', ChainID.elems.TEST_NET)
+      );
+
+      const newMain = [...store.getState().onload.accountsMainnet];
+      const newTest = [...store.getState().onload.accountsTestnet];
+
+      for (let i = newMain.length; i < 10; i++) {
+        const am = wallet.getAcnt(chainMainnet, i);
+        const at = wallet.getAcnt(chainTestnet, i);
+
+        newMain.push({
+          pri: am.keyPair.pri.data,
+          pub: am.keyPair.pub.data,
+          addr: am.addr.data,
+        });
+
+        newTest.push({
+          pri: at.keyPair.pri.data,
+          pub: at.keyPair.pub.data,
+          addr: at.addr.data,
+        });
+
+        await new Promise(r => setTimeout(r, 0));
+      }
+
+      dispatch(setAccountsMainnet(newMain));
+      dispatch(setAccountsTestnet(newTest));
+    });
+  }, [seed]);
+
   const modalOptions: StackNavigationOptions = {
     gestureEnabled: true,
     gestureResponseDistance: 1000,
@@ -49,6 +109,7 @@ const Main = (props: StackScreenProps<RootStackParamList, 'Main'>) => {
         ? undefined
         : CardStyleInterpolators.forModalPresentationIOS,
   };
+
   return (
     <Stack.Navigator id="MainStack">
       <Stack.Screen

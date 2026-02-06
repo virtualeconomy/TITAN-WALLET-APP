@@ -24,9 +24,13 @@ import { addTimeout, countDown, showPopup } from '../redux/slices/popupSlice';
 
 const Header = (props: { onClick: () => void }) => {
   const dispatch = useDispatch();
-  const accName =
-    store.getState().wallet.accounts[store.getState().wallet.selectedAccount]
-      .name;
+  let accName = ''
+  if(store.getState().wallet.accounts[store.getState().wallet.selectedAccount]){
+    const accountObj = store.getState().wallet.accounts[store.getState().wallet.selectedAccount];
+    if(accountObj && accountObj.name) {
+      accName = accountObj.name;
+    }
+  } 
 
   const account = useSelector(getAccount, shouldKeepPreviousValue)!;
   const address = account.addr.data;

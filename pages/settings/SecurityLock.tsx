@@ -33,10 +33,12 @@ const SecurityLock = (
         <SelectButton
           text={'On'}
           isSelected={biometricsAllowed}
-          onClick={() =>
-            ReactNativeBiometrics.isSensorAvailable().then((res) => {
+          onClick={() => {
+            const rnBiometrics = new ReactNativeBiometrics();
+            rnBiometrics.isSensorAvailable().then((res) => {
               if (res.available) dispatch(setBiometricsAllowed(true));
             })
+          }
           }
         />
         <SelectButton

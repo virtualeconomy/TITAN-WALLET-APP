@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import DismissKeyboardView from '@components/DismissKeyboardView';
 import BackButtonLabel from '@components/BackButtonLabel';
 import { HomeStackParamList } from './HomeStack';
@@ -17,6 +17,7 @@ import { getAccount, shouldKeepPreviousValue } from 'utils/getters';
 import { Chain, ChainID } from 'js-vsys/src/chain';
 import { TokCtrtWithoutSplit } from 'js-vsys/src/contract/tok_ctrt_no_split';
 import InputBox, { useInputReducer } from '@components/InputBox';
+import FallbackImage from '@components/FallbackImage';
 
 interface ContractInfo {
   data: string;
@@ -85,7 +86,10 @@ const EditToken = (
             {tokenData.logo === '' ? (
               <OtherToken width="10%" height="100%" />
             ) : (
-              <Image source={{ uri: tokenData.logo }} style={styles.image} />
+              <FallbackImage
+                source={{ uri: tokenData.logo }}
+                style={styles.image}
+              />
             )}
 
             <View style={styles.tokenInfo}>
@@ -137,10 +141,10 @@ const EditToken = (
               {regTime === undefined
                 ? '...'
                 : new Date(regTime).toLocaleDateString(undefined, {
-                    hour: 'numeric',
-                    minute: 'numeric',
-                    second: 'numeric',
-                  })}
+                  hour: 'numeric',
+                  minute: 'numeric',
+                  second: 'numeric',
+                })}
             </Text>
           </View>
           <View style={styles.tokenInfoBox}>

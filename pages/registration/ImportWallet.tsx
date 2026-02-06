@@ -6,9 +6,11 @@ import {
   TouchableOpacity,
   View,
   ImageBackground,
+  Keyboard
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
+import { CommonActions } from '@react-navigation/native';
 
 import { Wallet } from '../../js-vsys/src/account';
 
@@ -63,35 +65,41 @@ const ImportWallet = (
     const nextStage = regStatus === 'username' ? 'seed' : 'password';
     setRegStatus(nextStage);
   };
-  const importHandler = () => {
-    const tooShort = password.value.length < 8;
-    const noMatch = password.value !== passwordRepeat.value;
-    if (tooShort)
-      passwordDispatch({
-        type: InputActions.SET_ERROR,
-        payload: 'The password is too short.',
-      });
-    if (noMatch)
-      passwordRepeatDispatch({
-        type: InputActions.SET_ERROR,
-        payload: "Passwords don't match. Please, try again.",
-      });
+const importHandler = () => {
+  const tooShort = password.value.length < 8;
+  const noMatch = password.value !== passwordRepeat.value;
+  if (tooShort)
+    passwordDispatch({
+      type: InputActions.SET_ERROR,
+      payload: 'The password is too short.',
+    });
+  if (noMatch)
+    passwordRepeatDispatch({
+      type: InputActions.SET_ERROR,
+      payload: "Passwords don't match. Please, try again.",
+    });
 
-    if (!(tooShort || noMatch)) {
-      dispatch(resetAccounts());
-      dispatch(setSeedState(seed.value.toLowerCase().trim()));
-      dispatch(setChainType('M'));
-      dispatch(setPasswordState(password.value));
-      dispatch(
-        addAccount({
-          name:
-            accountName.value.trim() !== '' ? accountName.value : 'Account 1',
-          nonce: 0,
-        })
-      );
-      props.navigation.navigate('Splash');
-    }
-  };
+  if (!(tooShort || noMatch)) {
+    dispatch(resetAccounts());
+    dispatch(setSeedState(seed.value.toLowerCase().trim()));
+    dispatch(setChainType('M'));
+    dispatch(setPasswordState(password.value));
+    dispatch(
+      addAccount({
+        name:
+          accountName.value.trim() !== '' ? accountName.value : 'Account 1',
+        nonce: 0,
+      })
+    );
+
+    props.navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'Splash' }],
+      })
+    );
+  }
+};
   return (
     <DismissKeyboardView>
       <ImageBackground
@@ -119,6 +127,9 @@ const ImportWallet = (
                 <Text style={typography.title2}>Secret Backup Phrase</Text>
                 <InputBox
                   multiline
+                  blurOnSubmit={true}
+                  returnKeyType="done"
+                  onSubmitEditing={() => Keyboard.dismiss()}
                   state={seed}
                   style={styles.multilineInput}
                   contentContainerStyle={{ height: (screenHeight * 110) / 670 }}
